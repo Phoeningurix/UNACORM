@@ -37,4 +37,5 @@ dependencies:
       - cycler
       - pybloom3
       - ninja
+      - kaleido>=1  # PDF/PNG export of plotly figures (needs Chrome or Chromium)
       #- pybloomfiltermmap3  # Leave this commented if you use Windows only

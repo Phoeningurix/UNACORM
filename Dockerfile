@@ -9,7 +9,7 @@ RUN echo 'Acquire::http::Pipeline-Depth 0;\nAcquire::http::No-Cache true;\nAcqui
 RUN rm -rf /var/lib/apt/lists/* \
     && apt update \
     && apt full-upgrade -y \
-    && apt install -y --fix-missing fontconfig g++ cmake \
+    && apt install -y --fix-missing fontconfig g++ cmake chromium \
     && apt autoclean -y \
     && apt autoremove -y \
     && export PATH=~/anaconda3/bin:$PATH \

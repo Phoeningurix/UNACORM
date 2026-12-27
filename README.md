@@ -95,8 +95,10 @@ The data located in [Data/Original/](Data/Original/) was used to test and benchm
 | [Source/text_content.py](Source/text_content.py) | contains only various markdown strings that are used to build some pages or provide help tootlips |
 | [Source/mesa_call.py](Source/mesa_call.py) | contains the code that implements [MESA](https://mesa.mosla.de/) API calls using  [Source/mesa.json](Source/mesa.json) configuration |
 | [Source/simulate_errors.py](Source/simulate_errors.py) | contains the code that implements DNA error simulation which replaces MESA script if necessary |
+| [Source/simulate_errors_ts_tv.py](Source/simulate_errors_ts_tv.py) | contains a variant of the DNA error simulation in which substitutions depend on the original base (transitions twice as likely as each transversion); selectable in [Source/evaluate_codecs.py](Source/evaluate_codecs.py) and [Source/run_cli.py](Source/run_cli.py) with `--error-model ts_tv` |
 | [Source/benchmark_ui.py](Source/benchmark_ui.py) | contains the code that runs the benchmark that can be monitored via UI and creates files [Data/cache_data/pre_detail.pkl](Data/cache_data/pre_detail.pkl) and [Data/cache_data/pre_summary.pkl](Data/cache_data/pre_summary.pkl) |
 | [Source/benchmark_hpc.py](Source/benchmark_hpc.py) | contains the HPC (high performance computing)-optimized code that runs the benchmark and creates files [Data/cache_data/pre_detail.pkl](Data/cache_data/pre_detail.pkl) and [Data/cache_data/pre_summary.pkl](Data/cache_data/pre_summary.pkl). This script is meant to be run headless using the runner script [Source/hpc_slurm_benchmark.sh](Source/hpc_slurm_benchmark.sh) |
+| [Source/evaluate_codecs.py](Source/evaluate_codecs.py) | runs chosen codecs on any input file(s) over a range of error multipliers and repetitions from the terminal, and draws success rate vs base error graphs (see [Evaluating codec reliability from the terminal](#evaluating-codec-reliability-from-the-terminal)) |
 | [Source/hpc_slurm_benchmark.sh](Source/hpc_slurm_benchmark.sh) | sets up the SLURM parameters and runs the [benchmark_hpc.py](Source/benchmark_hpc.py) script. Users should change the SLURM parameters within this script (**especially the e-mail**) |
 | | |
 | [Source/main.py](Source/main.py) | contains the code that builds the main application layout and connects all pages of the platform's dashboard |
@@ -220,6 +222,30 @@ Every subsequent run of the tool after restarting the terminal emulator session 
 conda activate unacorm_env
 streamlit run main.py
 ```
+
+### Evaluating codec reliability from the terminal
+[Source/evaluate_codecs.py](Source/evaluate_codecs.py) runs every chosen codec on your file(s) at each error multiplier, several times, and records whether the decoded file matches the original. Errors are simulated with [Source/simulate_errors.py](Source/simulate_errors.py). Results are saved after every run, so an interrupted evaluation continues where it stopped when you run the same command again.
+
+```bash
+# In the conda environment (or inside the container: docker exec -it -w /app unacorm-local conda run --no-capture-output -n unacorm_env <command>)
+python Source/evaluate_codecs.py path/to/file.jpg --methods DNA_Aeon,RaptorCode,LTCode --runs 5 --out evaluation
+
+# Options: --multipliers 0,0.5,1,2.5 (default: the benchmark values), --error-model original|ts_tv,
+#          --label <name> (default: the error model name), --timeout 120 (seconds per run), --no-skip,
+#          --formats html,pdf, --plot-only (redraw graphs from saved results), --list-methods
+
+# Compare two error models: runs both one after the other, then draws graphs with one line per model
+python Source/evaluate_codecs.py path/to/file.jpg --methods RaptorCode,LTCode --error-model original,ts_tv --out evaluation
+
+# Only redraw the comparison graphs from saved results
+python Source/evaluate_codecs.py --compare original,ts_tv --methods RaptorCode,LTCode --out evaluation
+```
+
+Two error models are available with `--error-model`: `original` ([Source/simulate_errors.py](Source/simulate_errors.py), the default) and `ts_tv` ([Source/simulate_errors_ts_tv.py](Source/simulate_errors_ts_tv.py)), in which a substitution depends on the original base: the transition partner (A↔G, C↔T) is twice as likely as each transversion partner. Results of each model go to `evaluation/<error model>/`. With `--error-model original,ts_tv` both models are run one after the other, and the comparison graphs are drawn at the end; `--compare original,ts_tv` draws them from saved results only. Both write `compare_<codec>` and `compare_all_codecs` graphs to `evaluation/compare_original_vs_ts_tv/figures/`.
+
+A run that takes longer than `--timeout` seconds (default 120) is stopped and counted as failed. If a codec fails on a file even without errors, or times out there, its higher error levels are skipped and counted as failed, so a broken codec costs at most one timeout per file (`--no-skip` turns this off).
+
+The results are written to `evaluation/<label>/` (by default `evaluation/<error model>/`): `detail.csv` (one row per run), `summary.csv` (success rate and mean base error per file, codec and multiplier) and `figures/` with one graph per codec (`success_vs_base_error_<codec>`) and an overview with one panel per codec (`success_vs_base_error_all_codecs`), as interactive HTML and PDF. In each graph the x axis is the base error ratio and the y axis the success rate; with several input files, each file is its own line. `summary.csv` and `figures/` are written when all runs are done (or after Ctrl+C). PDF export needs `kaleido` and Chrome or Chromium; without them only the HTML graphs are written.
 
 ## License
 
