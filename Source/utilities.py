@@ -318,6 +318,35 @@ def np_list_encode_decode(
     return np_list_generated_seq
 
 
+def _save_fasta(path_file, list_sequences, string_label):
+    """
+    _save_fasta function writes DNA sequences to a FASTA file, one record per
+    sequence, named <string_label>_<number>
+    """
+    with open(path_file, "w", encoding="utf-8") as fd_file:
+        for int_i, string_seq in enumerate(list_sequences, start=1):
+            fd_file.write(f">{string_label}_{int_i}\n{string_seq}\n")
+
+
+def _save_decoded(path_file, np_bits):
+    """
+    _save_decoded function writes decoded bits back to a binary file, so the
+    reconstructed file can be opened even if it differs from the original
+    """
+    with open(path_file, "wb") as fd_file:
+        fd_file.write(np.packbits(np.asarray(np_bits, dtype=bool)).tobytes())
+
+
+def _log_step(path_save_dir, string_message):
+    """
+    _log_step function appends one line to pipeline_log.txt in path_save_dir
+    """
+    with open(
+        os.path.join(path_save_dir, "pipeline_log.txt"), "a", encoding="utf-8"
+    ) as fd_file:
+        fd_file.write(string_message + "\n")
+
+
 def tuple_pipeline(
     string_encoding_method,
     np_bit_array,
@@ -328,6 +357,7 @@ def tuple_pipeline(
     bool_use_mesa,
     int_storage_length,
     float_error_multiplier,
+    path_save_dir=None,
 ):
     """
     tuple_pipeline function is used for integrating the encoding/decoding
@@ -350,6 +380,11 @@ def tuple_pipeline(
         float_error_multiplier (float): number that increases or decreases the
         probability of errors. Used only if bool_simulate_error is True and
         bool_use_mesa is False
+        path_save_dir (str or None): if given, the intermediate results are
+        saved into this existing directory: encoded.fasta, after_errors.fasta,
+        decoded_<file name> (even if decoding is wrong), and
+        pipeline_log.txt. Saving is not included in the measured times.
+        If None (default), nothing is saved
 
     Returns:
         list_encoded (list): list of result from encoding process including
@@ -416,6 +451,15 @@ def tuple_pipeline(
             "Subprocess encoding failed with exit code: ",
             mp_encoding_process.exitcode,
         )
+        if path_save_dir is not None:
+            _log_step(
+                path_save_dir,
+                "Encoding: FAILED (exit code "
+                + str(mp_encoding_process.exitcode)
+                + ", "
+                + str(len(list_dna_sequences))
+                + " sequences returned)",
+            )
         return (
             list_encoded,
             list_decoded,
@@ -444,6 +488,21 @@ def tuple_pipeline(
         int_time_encoding,
         int_original_size,
     ]
+
+    if path_save_dir is not None:
+        _save_fasta(
+            os.path.join(path_save_dir, "encoded.fasta"),
+            list_dna_sequences,
+            "encoded",
+        )
+        _log_step(
+            path_save_dir,
+            "Encoding: OK ("
+            + str(len(list_dna_sequences))
+            + " sequences, "
+            + str(int_encoded_size)
+            + " nt)",
+        )
 
     if not bool_simulate_error:
         list_modified_sequences = list_dna_sequences
@@ -475,6 +534,30 @@ def tuple_pipeline(
                 simulate_errors.tuple_simulate_errors(
                     list_dna_sequences, float_error_multiplier
                 )
+            )
+
+    if path_save_dir is not None:
+        _save_fasta(
+            os.path.join(path_save_dir, "after_errors.fasta"),
+            [str(string_seq) for string_seq in list_modified_sequences],
+            "after_errors",
+        )
+        if not bool_simulate_error:
+            _log_step(path_save_dir, "Errors: none simulated")
+        elif bool_use_mesa:
+            _log_step(path_save_dir, "Errors: simulated with MESA")
+        else:
+            _log_step(
+                path_save_dir,
+                "Errors: multiplier "
+                + str(float_error_multiplier)
+                + ", "
+                + str(dict_error_results["Number_of_substitutions"])
+                + " substitutions, "
+                + str(dict_error_results["Number_of_deletions"])
+                + " deletions, "
+                + str(dict_error_results["Number_of_insertions"])
+                + " insertions",
             )
 
     # We time the decoding process
@@ -510,6 +593,13 @@ def tuple_pipeline(
             "Subprocess decoding failed with exit code: ",
             mp_decoding_process.exitcode,
         )
+        if path_save_dir is not None:
+            _log_step(
+                path_save_dir,
+                "Decoding: FAILED (exit code "
+                + str(mp_decoding_process.exitcode)
+                + ", no data returned; see the terminal for the error)",
+            )
         return (
             list_encoded,
             list_decoded,
@@ -518,6 +608,20 @@ def tuple_pipeline(
         )
 
     int_time_decoding = time.time() - int_start_time
+
+    if path_save_dir is not None:
+        _save_decoded(
+            os.path.join(path_save_dir, "decoded_" + string_file_name),
+            np_decoded_dna_sequences,
+        )
+        _log_step(
+            path_save_dir,
+            "Decoding: OK ("
+            + str(len(np_decoded_dna_sequences))
+            + " bits returned, original has "
+            + str(int_original_size)
+            + ")",
+        )
 
     int_cost_decoding = float_calculate_decoding_cost(list_dna_sequences)
     int_decoded_size = len(np_decoded_dna_sequences)
