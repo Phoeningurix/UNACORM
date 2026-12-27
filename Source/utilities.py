@@ -312,7 +312,10 @@ def np_list_encode_decode(
         if not isinstance(np_list_generated_seq, list):
             np_list_generated_seq = []
     else:
-        if not isinstance(np_list_generated_seq, np.ndarray):
+        # Some codecs (e.g. RepetitionCode) return the decoded bits as a list
+        if isinstance(np_list_generated_seq, list):
+            np_list_generated_seq = np.array(np_list_generated_seq, dtype=bool)
+        elif not isinstance(np_list_generated_seq, np.ndarray):
             np_list_generated_seq = np.array([])
 
     return np_list_generated_seq
