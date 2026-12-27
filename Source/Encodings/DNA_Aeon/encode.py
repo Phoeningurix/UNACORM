@@ -61,6 +61,12 @@ def encode_norec_for_ac(config_data, current_path):
     #    cpath=current_path, chunk_size_str=str(chunk_size), file=input_file, redundancy=packet_redundancy, ins_header=header, err_det=error_detection, crc_str=header_crc_str))
     process = subprocess.Popen(py_command.split(), stdout=subprocess.PIPE)
     output, error = process.communicate()
+    if process.returncode != 0:
+        raise RuntimeError(
+            "DNA-Aeon outer encoder failed with exit code {code}".format(
+                code=process.returncode
+            )
+        )
 
     # print("\n" + py_command + "OUTPUT: " + str(output) + "\n\n")
 
@@ -103,6 +109,12 @@ def encode_ac(current_path, config):
     )
     process = subprocess.Popen(py_command.split(), stdout=subprocess.PIPE)
     output, error = process.communicate()
+    if process.returncode != 0:
+        raise RuntimeError(
+            "DNA-Aeon inner encoder failed with exit code {code}. Check that the codebook files have Unix (LF) line endings.".format(
+                code=process.returncode
+            )
+        )
     # os.remove("{cpath}/intermediate_config.json".format(cpath=current_path))
     if not config["encode"]["keep_intermediary"]:
         os.remove(config["encode"]["input"])

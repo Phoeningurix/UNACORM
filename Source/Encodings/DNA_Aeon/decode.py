@@ -16,6 +16,12 @@ def decode_ac(current_path, config_path):
     )
 
     output, error = process.communicate()
+    if process.returncode != 0:
+        raise RuntimeError(
+            "DNA-Aeon inner decoder failed with exit code {code}".format(
+                code=process.returncode
+            )
+        )
     return
 
 
@@ -28,9 +34,12 @@ def decode_norec_for_ac(current_path, config_data):
     ini_path = pathlib.Path(config_data["decode"]["NOREC4DNA_config"]).resolve()
     with open(ini_path, "r") as c_:
         line_list = c_.readlines()
-        line_list[0] = "[{cpath}/../../{dpath}_RU10.zip]\n".format(
-            cpath=current_path, dpath=config_data["encode"]["input"]
-        )  # "[../data/" + filename + "_RU10.zip]\n"
+        # Read the packets recovered by the inner decoder. Do not use the
+        # encoder's "<input>_RU10.zip" here: it was written before any errors
+        # were introduced, so decoding would succeed regardless of the DNA.
+        line_list[0] = "[{cpath}/../../{dpath}.zip]\n".format(
+            cpath=current_path, dpath=config_data["decode"]["output"]
+        )
     with open(
         "{ini_path}".format(ini_path=config_data["decode"]["NOREC4DNA_config"]),
         "w",
@@ -50,6 +59,19 @@ def decode_norec_for_ac(current_path, config_data):
     process = subprocess.Popen(py_command.split(), stdout=subprocess.PIPE)
     output, error = process.communicate()
     os.chdir("../..")
+    if process.returncode != 0:
+        raise RuntimeError(
+            "DNA-Aeon outer decoder failed with exit code {code}".format(
+                code=process.returncode
+            )
+        )
+    return
+
+
+def remove_encoder_packets(current_path, config_data):
+    """
+    removes the intermediary .zip file that the outer encoder left behind.
+    """
     try:
         os.remove(
             "{cpath}/../../{dpath}_RU10.zip".format(
@@ -82,12 +104,21 @@ if __name__ == "__main__":
     with open(args.conf, "r") as conf_inp:
         config_data = json.load(conf_inp)
 
-    # Start outer decode
-    print("Starting inner decoder.")
-    decode_ac(cpath, conf_path)
-    print("\nFinished inner decoding, starting outer decoder...\n")
-    # Start inner encoder
-    decode_norec_for_ac(cpath, config_data)
+    # Remove the packets of the previous run, so that they cannot be decoded
+    # again if the inner decoder fails
+    pathlib.Path(config_data["decode"]["output"] + ".zip").unlink(
+        missing_ok=True
+    )
+
+    try:
+        # Start inner decoder
+        print("Starting inner decoder.")
+        decode_ac(cpath, conf_path)
+        print("\nFinished inner decoding, starting outer decoder...\n")
+        # Start outer decoder
+        decode_norec_for_ac(cpath, config_data)
+    finally:
+        remove_encoder_packets(cpath, config_data)
     print(
         "\nFinished outer decoding. File can be found at {cur_path}/data/results/{inp_file}".format(
             cur_path=cpath,
