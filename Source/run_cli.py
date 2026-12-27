@@ -52,6 +52,13 @@ def _parse_args():
         + " (default: 0.0)",
     )
     parser.add_argument(
+        "--error-model",
+        default="original",
+        help="error simulation module: original (simulate_errors.py) or"
+        + " ts_tv (simulate_errors_ts_tv.py, transitions twice as likely)"
+        + " (default: original)",
+    )
+    parser.add_argument(
         "--out",
         default=".",
         help="directory for <file>_summary.csv and <file>_detail.csv"
@@ -178,6 +185,16 @@ def main():
             )
             return 2
 
+    if args.error_model not in uti.DICT_ERROR_MODELS:
+        print(
+            "Unknown --error-model "
+            + args.error_model
+            + ". Available: "
+            + ", ".join(uti.DICT_ERROR_MODELS),
+            file=sys.stderr,
+        )
+        return 2
+
     float_low = uti.LIST_FLOAT_ERROR_MULTIPLIERS[0]
     float_high = uti.LIST_FLOAT_ERROR_MULTIPLIERS[-1]
     if not float_low <= args.multiplier <= float_high:
@@ -224,6 +241,7 @@ def main():
             None,
             args.multiplier,
             path_steps_dir,
+            args.error_model,
         )
 
         if list_decoded_info[4] is None and list_decoded_info[5] is None:

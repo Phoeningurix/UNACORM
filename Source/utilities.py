@@ -1,4 +1,5 @@
 import errno
+import importlib
 import io
 import multiprocessing
 import os
@@ -9,7 +10,6 @@ import time
 import bitarray as ba
 import mesa_call
 import numpy as np
-import simulate_errors
 import streamlit as st
 import text_content as tc
 
@@ -57,6 +57,13 @@ _FLOAT_PACBIO_COST_PER_BASE = 0.000035
 _INT_SEQUENCING_COVERAGE = 100
 _FLOAT_SYNTHESIS_COST_PER_BASE = 0.1
 LIST_FLOAT_ERROR_MULTIPLIERS = [0.0, 0.1, 0.5, 1.0, 1.5, 2.0, 2.5]
+# Error models usable when errors are simulated without MESA:
+# name -> module that provides tuple_simulate_errors()
+DICT_ERROR_MODELS = {
+    "original": "simulate_errors",
+    # Transitions twice as likely as each transversion (see the module)
+    "ts_tv": "simulate_errors_ts_tv",
+}
 
 _UPLOADED_SAVE_TIME = 3600  # 3600 seconds = 1h
 encoding_2d = encoding_2d_tmp.api()  # Required because of the implementation
@@ -361,6 +368,7 @@ def tuple_pipeline(
     int_storage_length,
     float_error_multiplier,
     path_save_dir=None,
+    string_error_model="original",
 ):
     """
     tuple_pipeline function is used for integrating the encoding/decoding
@@ -388,6 +396,9 @@ def tuple_pipeline(
         decoded_<file name> (even if decoding is wrong), and
         pipeline_log.txt. Saving is not included in the measured times.
         If None (default), nothing is saved
+        string_error_model (str): key of DICT_ERROR_MODELS choosing the error
+        simulation module. Used only if bool_simulate_error is True and
+        bool_use_mesa is False. Default: "original" (simulate_errors.py)
 
     Returns:
         list_encoded (list): list of result from encoding process including
@@ -533,8 +544,11 @@ def tuple_pipeline(
             st_progress_bar.empty()
 
         else:
+            module_error_model = importlib.import_module(
+                DICT_ERROR_MODELS[string_error_model]
+            )
             (list_modified_sequences, dict_error_results) = (
-                simulate_errors.tuple_simulate_errors(
+                module_error_model.tuple_simulate_errors(
                     list_dna_sequences, float_error_multiplier
                 )
             )
@@ -552,7 +566,9 @@ def tuple_pipeline(
         else:
             _log_step(
                 path_save_dir,
-                "Errors: multiplier "
+                "Errors: model "
+                + string_error_model
+                + ", multiplier "
                 + str(float_error_multiplier)
                 + ", "
                 + str(dict_error_results["Number_of_substitutions"])
