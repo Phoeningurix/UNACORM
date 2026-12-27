@@ -1,0 +1,2 @@
+# The DNA-Aeon encoder crashes if these files have Windows line endings
+Source/Encodings/DNA_Aeon/codewords/*.fasta text eol=lf
