@@ -1,0 +1,57 @@
+{
+  "file": "Claude_Monet_Impression_medium.jpg",
+  "codecs": [
+    "SimpleCode",
+    "RepetitionCode",
+    "XORBasedCode",
+    "RaptorCode",
+    "DNA_Aeon"
+  ],
+  "models": [
+    "original",
+    "ts_tv",
+    "markov"
+  ],
+  "multipliers": [
+    0.01,
+    0.025,
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5
+  ],
+  "years": [
+    1.0,
+    10.0,
+    50.0,
+    100.0,
+    250.0,
+    500.0,
+    1000.0,
+    2000.0,
+    3000.0,
+    5000.0,
+    10000.0,
+    15000.0,
+    20000.0,
+    25000.0
+  ],
+  "runs": 3,
+  "seed": 1,
+  "timeout": 30.0,
+  "max_memory_gb": 13.0,
+  "mesa_max_minutes": 3.0,
+  "rounds": true,
+  "aeon_threads": 6,
+  "show_all_runs": true,
+  "search": [
+    "DNA_Aeon"
+  ],
+  "search_steps": 3,
+  "time_note": "DNA_Aeon decoded 2 to 8 sequences at the same time, depending on the run, so its times are only roughly comparable."
+}

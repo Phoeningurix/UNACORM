@@ -1,0 +1,16 @@
+Codec,Model,First_level_with_a_failure,Unit,Base_error_ratio,Success_rate_there,Statuses_there,First_message,First_level_where_all_failed,Runs_with_and_without_errors,Recovered,Decoding_failures,Encoding_failures,Stopped_by_time_limit,Stopped_by_memory_limit,Not_run,Highest_memory_GB
+SimpleCode,original,0.01,multiplier,0.00035349741505015243,0.0,3x WRONG_OUTPUT,only part of the file was returned,0.01,36,3,33,0,0,0,0,0.071
+SimpleCode,ts_tv,0.01,multiplier,0.00035349741505015243,0.0,3x WRONG_OUTPUT,only part of the file was returned,0.01,36,3,33,0,0,0,0,0.071
+SimpleCode,markov,1.0,years,4.909686320141006e-06,66.66666666666667,"2x OK, 1x WRONG_OUTPUT",only part of the file was returned,10.0,45,5,40,0,0,0,0,0.071
+RepetitionCode,original,0.01,multiplier,0.00034894127113147287,0.0,3x DECODE_CRASHED,KeyError: 'G' | KeyError: 'G',0.01,36,3,33,0,0,0,0,0.075
+RepetitionCode,ts_tv,0.01,multiplier,0.00034894127113147287,0.0,3x DECODE_CRASHED,IndexError: list assignment index out of range | IndexError: list assignment index out of range,0.01,36,3,33,0,0,0,0,0.075
+RepetitionCode,markov,10.0,years,3.147313425891716e-05,33.333333333333336,"1x OK, 2x DECODE_CRASHED",KeyError: 'C' | KeyError: 'C',50.0,45,7,38,0,0,0,0,0.075
+XORBasedCode,original,0.01,multiplier,0.00035336901331137644,0.0,3x WRONG_OUTPUT,only part of the file was returned,0.01,36,3,33,0,0,0,0,0.076
+XORBasedCode,ts_tv,0.01,multiplier,0.00035336901331137644,0.0,3x WRONG_OUTPUT,only part of the file was returned,0.01,36,3,33,0,0,0,0,0.076
+XORBasedCode,markov,1.0,years,3.4307671195279265e-06,66.66666666666667,"2x OK, 1x WRONG_OUTPUT",,10.0,45,5,40,0,0,0,0,0.076
+RaptorCode,original,0.2,multiplier,0.00716243699708197,0.0,3x WRONG_OUTPUT,,0.2,36,15,21,0,0,0,0,0.08
+RaptorCode,ts_tv,0.2,multiplier,0.00716243699708197,0.0,3x WRONG_OUTPUT,,0.2,36,15,21,0,0,0,0,0.08
+RaptorCode,markov,3000.0,years,0.011244731334924984,0.0,3x WRONG_OUTPUT,,3000.0,45,27,18,0,0,0,0,0.08
+DNA_Aeon,original,0.375,multiplier,0.013453540440346004,66.66666666666667,"2x OK, 1x DECODE_CRASHED","CalledProcessError: Command '['python', '/app/Source/Encodings/DNA_Aeon/decode.py', '-c', '/app/Source/Encodings/DNA_Aeon/config.json']' returned non-zero exit status 1. | ValueError: ('Checksum of decoded file does not match checksum in header chunk!', '1798462943803_82.jpg') -> ValueError -> RuntimeError: DNA-Aeon outer decoder failed with exit code 1",0.4,45,26,19,0,0,0,0,10.74
+DNA_Aeon,ts_tv,0.325,multiplier,0.011659735048299874,66.66666666666667,"1x DECODE_CRASHED, 2x OK","CalledProcessError: Command '['python', '/app/Source/Encodings/DNA_Aeon/decode.py', '-c', '/app/Source/Encodings/DNA_Aeon/config.json']' returned non-zero exit status 1. | AttributeError: 'NoneType' object has no attribute 'get_last_chunk_length' -> RuntimeError: DNA-Aeon outer decoder failed with exit code 1",0.35,45,23,22,0,0,0,0,10.729
+DNA_Aeon,markov,3500.0,years,0.013061560743565554,33.333333333333336,"1x OK, 2x DECODE_CRASHED","CalledProcessError: Command '['python', '/app/Source/Encodings/DNA_Aeon/decode.py', '-c', '/app/Source/Encodings/DNA_Aeon/config.json']' returned non-zero exit status 1. | AttributeError: 'NoneType' object has no attribute 'checksum' -> IndexError: index 103 is out of bounds for axis 0 with size 103 -> RuntimeError: DNA-Aeon outer decoder failed with exit code 1",4000.0,54,34,20,0,0,0,0,11.682

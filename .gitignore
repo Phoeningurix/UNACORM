@@ -1249,3 +1249,6 @@ pyrightconfig.json
 
 # Local input files and results for Source/run_cli.py (not pushed)
 Test_Data/
+
+# Local results of Error_Model_Tests/start.ps1 (the final results are in Custom_Data)
+Error_Model_Tests/results/
